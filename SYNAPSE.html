@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>СИНАПС — Тренажёр памяти</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #060913;
+      --bg-surface: rgba(15, 23, 42, 0.56);
+      --bg-surface-hover: rgba(22, 33, 58, 0.72);
+      --bg-elevated: rgba(30, 41, 59, 0.65);
+      --border-glass: rgba(255, 255, 255, 0.08);
+      --border-glass-hover: rgba(96, 165, 250, 0.32);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-blue: #3b82f6;
+      --accent-blue-glow: rgba(59, 130, 246, 0.42);
+      --accent-teal: #10b981;
+      --accent-purple: #8b5cf6;
+      --accent-cyan: #06b6d4;
+      --shadow-card: 0 18px 40px -15px rgba(0, 0, 0, 0.65);
+      --dot-color: rgba(148, 163, 184, 0.12);
+    }
+
+    body.light-theme {
+      --bg-base: #eef2ff;
+      --bg-surface: rgba(255, 255, 255, 0.72);
+      --bg-surface-hover: rgba(255, 255, 255, 0.9);
+      --bg-elevated: rgba(241, 245, 249, 0.85);
+      --border-glass: rgba(15, 23, 42, 0.08);
+      --border-glass-hover: rgba(59, 130, 246, 0.4);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --shadow-card: 0 18px 36px -14px rgba(30, 41, 59, 0.14);
+      --dot-color: rgba(71, 85, 105, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.45s ease, color 0.35s ease;
+      position: relative;
+    }
+
+    /* ================= BACKGROUND LAYERS ================= */
+    .bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* 1. Breathing Aurora Orbs */
+    .aurora-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: 0.65;
+      will-change: transform, opacity;
+      transition: opacity 0.8s ease, transform 1.2s ease;
+    }
+
+    .orb-1 {
+      width: 520px;
+      height: 520px;
+      top: -120px;
+      left: -80px;
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.36) 0%, rgba(37, 99, 235, 0) 70%);
+      animation: floatOrb1 22s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 560px;
+      height: 560px;
+      bottom: -160px;
+      right: -100px;
+      background: radial-gradient(circle, rgba(124, 58, 237, 0.3) 0%, rgba(124, 58, 237, 0) 70%);
+      animation: floatOrb2 26s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 420px;
+      height: 420px;
+      top: 38%;
+      left: 42%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.2) 0%, rgba(6, 182, 212, 0) 70%);
+      animation: floatOrb3 19s ease-in-out infinite alternate;
+    }
+
+    body.focus-mode .aurora-orb {
+      opacity: 0.35;
+    }
+
+    body.breathing-sync .orb-3 {
+      animation: none;
+      transition: transform 3.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 3.8s ease;
+    }
+
+    @keyframes floatOrb1 {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(90px, 60px) scale(1.12); }
+      100% { transform: translate(30px, 130px) scale(0.95); }
+    }
+
+    @keyframes floatOrb2 {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-110px, -70px) scale(1.15); }
+      100% { transform: translate(-40px, -130px) scale(0.92); }
+    }
+
+    @keyframes floatOrb3 {
+      0% { transform: translate(-50%, -50%) scale(0.9); }
+      100% { transform: translate(-42%, -58%) scale(1.22); }
+    }
+
+    /* 2. Subtle Architectural Dot Matrix */
+    .dot-grid {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 35%, transparent 100%);
+    }
+
+    /* 3. Neural Canvas */
+    #neuralCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* ================= LAYOUT & TOP BAR ================= */
+    .app-wrapper {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 20px 104px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto 18px;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(14px);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--accent-blue);
+      color: #fff;
+      box-shadow: 0 2px 10px var(--accent-blue-glow);
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: #34d399;
+      font-size: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(12px);
+    }
+
+    body.light-theme .status-pill {
+      color: #059669;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulseDot 2.4s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.6; }
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-glass-hover);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn.muted {
+      opacity: 0.5;
+    }
+
+    /* ================= MAIN CONTAINER ================= */
+    .container {
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Brand Header */
+    .brand-header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .brand-logo {
+      width: 46px;
+      height: 46px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.25), rgba(139, 92, 246, 0.25));
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      box-shadow: 0 0 28px rgba(59, 130, 246, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #93c5fd;
+    }
+
+    .brand-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: linear-gradient(180deg, #ffffff 0%, #bfdbfe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+
+    body.light-theme .brand-title {
+      background: linear-gradient(180deg, #0f172a 0%, #2563eb 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    /* Glass Cards */
+    .glass-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+                  border-color 0.25s ease,
+                  background-color 0.25s ease;
+    }
+
+    .glass-card.interactive {
+      cursor: pointer;
+    }
+
+    .glass-card.interactive:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-glass-hover);
+      background: var(--bg-surface-hover);
+    }
+
+    /* Daily Activity Card */
+    .activity-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .activity-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #60a5fa;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .activity-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .activity-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+    }
+
+    .ring-wrap svg {
+      transform: rotate(-90deg);
+      width: 52px;
+      height: 52px;
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.16);
+      stroke-width: 4.5;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: #10b981;
+      stroke-width: 4.5;
+      stroke-linecap: round;
+      stroke-dasharray: 132;
+      stroke-dashoffset: 88;
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .ring-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Breathing Pause Card */
+    .breath-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+      border-color: rgba(20, 184, 166, 0.22);
+    }
+
+    .card-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .icon-teal {
+      background: rgba(20, 184, 166, 0.14);
+      border: 1px solid rgba(20, 184, 166, 0.28);
+      color: #2dd4bf;
+    }
+
+    .icon-green {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      color: #34d399;
+    }
+
+    .icon-purple {
+      background: rgba(139, 92, 246, 0.15);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      color: #a78bfa;
+    }
+
+    .icon-blue {
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #60a5fa;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .badge-pill {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .badge-green {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+    }
+
+    .badge-purple {
+      background: rgba(139, 92, 246, 0.18);
+      color: #c4b5fd;
+    }
+
+    .antistress-btn {
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      background: rgba(20, 184, 166, 0.16);
+      color: #5eead4;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    body.light-theme .antistress-btn {
+      color: #0f766e;
+    }
+
+    .antistress-btn:hover {
+      background: rgba(20, 184, 166, 0.28);
+    }
+
+    /* Section Header */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      padding-left: 2px;
+    }
+
+    .trainers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .trainer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .chevron {
+      color: var(--text-muted);
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .glass-card.interactive:hover .chevron {
+      transform: translateX(3px);
+      color: var(--text-primary);
+    }
+
+    /* Difficulty Buttons inside Pair Search */
+    .difficulty-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .diff-btn {
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .diff-btn:hover {
+      border-color: rgba(96, 165, 250, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .diff-btn.featured {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      border-color: rgba(147, 197, 253, 0.4);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.4);
+    }
+
+    /* ================= VIEWS & TABS ================= */
+    .view-section {
+      display: none;
+      animation: fadeUp 0.3s ease;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Progress Stats View */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      padding: 15px;
+      border-radius: 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(16px);
+    }
+
+    .stat-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: #60a5fa;
+      margin-bottom: 4px;
+    }
+
+    .stat-name {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .about-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .about-item h4 {
+      font-size: 14.5px;
+      margin-bottom: 4px;
+      color: #93c5fd;
+    }
+
+    body.light-theme .about-item h4 {
+      color: #2563eb;
+    }
+
+    .about-item p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* ================= GAME OVERLAY / MODAL ================= */
+    .game-arena {
+      display: none;
+    }
+
+    .game-arena.active {
+      display: block;
+      animation: fadeUp 0.28s ease;
+    }
+
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+    }
+
+    .game-meta {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* Pair Matching Grid */
+    .memory-grid {
+      display: grid;
+      gap: 10px;
+      perspective: 1000px;
+    }
+
+    .memory-card {
+      aspect-ratio: 1 / 1;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.42s cubic-bezier(0.2, 0.85, 0.3, 1);
+      cursor: pointer;
+    }
+
+    .memory-card.flipped,
+    .memory-card.matched {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      border: 1px solid var(--border-glass);
+    }
+
+    .card-front {
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+    }
+
+    .card-front::after {
+      content: "✦";
+      font-size: 16px;
+      color: rgba(96, 165, 250, 0.45);
+    }
+
+    .card-back {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(139, 92, 246, 0.28));
+      border-color: rgba(96, 165, 250, 0.45);
+      transform: rotateY(180deg);
+    }
+
+    .memory-card.matched .card-back {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(6, 182, 212, 0.25));
+      border-color: rgba(52, 211, 153, 0.6);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.25);
+    }
+
+    /* Neuroimpulse Rhythm Pads */
+    .rhythm-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .rhythm-pad {
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-surface);
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .rhythm-pad:active {
+      transform: scale(0.95);
+    }
+
+    .rhythm-pad.lit {
+      background: radial-gradient(circle, #60a5fa 0%, #2563eb 100%);
+      border-color: #bfdbfe;
+      box-shadow: 0 0 28px rgba(59, 130, 246, 0.85);
+      transform: scale(1.03);
+    }
+
+    /* Word Power Trainer */
+    .word-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0;
+    }
+
+    .word-chip {
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .word-chip.selected {
+      background: var(--accent-blue);
+      border-color: #93c5fd;
+      color: #fff;
+    }
+
+    .word-chip.correct {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: #10b981;
+      color: #34d399;
+    }
+
+    .word-chip.wrong {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+
+    .primary-action {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+      transition: transform 0.15s ease;
+    }
+
+    .primary-action:hover {
+      transform: translateY(-1px);
+    }
+
+    /* Breathing Modal */
+    .breath-circle-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+      text-align: center;
+    }
+
+    .breath-orb {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.5) 0%, rgba(59, 130, 246, 0.15) 70%);
+      border: 2px solid rgba(94, 234, 212, 0.6);
+      box-shadow: 0 0 45px rgba(20, 184, 166, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 20px;
+      transition: transform 4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ================= BOTTOM NAVIGATION ================= */
+    .bottom-nav {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 18px;
+      background: rgba(12, 18, 34, 0.78);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    body.light-theme .bottom-nav {
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 8px 18px;
+      border-radius: 13px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-item.active {
+      background: rgba(59, 130, 246, 0.18);
+      color: #60a5fa;
+    }
+
+    body.light-theme .nav-item.active {
+      color: #2563eb;
+    }
+
+    /* ================= FLOATING ASSISTANT ================= */
+    .helper-widget {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 25;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .helper-bubble {
+      max-width: 240px;
+      padding: 11px 14px;
+      border-radius: 14px 14px 4px 14px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(16px);
+      font-size: 11.5px;
+      line-height: 1.42;
+      color: var(--text-primary);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    body.light-theme .helper-bubble {
+      background: rgba(255, 255, 255, 0.94);
+    }
+
+    .helper-bubble.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+    }
+
+    .helper-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 15px;
+      border-radius: 14px;
+      border: 1px solid rgba(147, 197, 253, 0.4);
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.48);
+      transition: transform 0.2s ease;
+    }
+
+    .helper-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    @media (max-width: 760px) {
+      .helper-bubble {
+        display: none;
+      }
+      .helper-widget {
+        right: 14px;
+        bottom: 86px;
+      }
+      .helper-btn {
+        padding: 9px 12px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LIVE MULTILAYER NEURAL BACKGROUND -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="aurora-orb orb-1"></div>
+    <div class="aurora-orb orb-2"></div>
+    <div class="aurora-orb orb-3" id="breathSyncOrb"></div>
+    <div class="dot-grid"></div>
+    <canvas id="neuralCanvas"></canvas>
+  </div>
+
+  <div class="app-wrapper">
+    <!-- TOP BAR -->
+    <header class="top-bar">
+      <div class="lang-switch">
+        <button class="lang-btn active" data-lang="ru" onclick="setLanguage('ru')">RU</button>
+        <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+      </div>
+
+      <div class="top-controls">
+        <div class="status-pill">
+          <span class="status-dot"></span>
+          <span data-i18n="statusCalm">Спокойно</span>
+        </div>
+        <button class="icon-btn" id="soundToggle" title="Звук" onclick="toggleSound()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="themeToggle" title="Тема" onclick="toggleTheme()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- BRAND LOGO & TITLE -->
+      <div class="brand-header">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+            <circle cx="12" cy="12" r="3" fill="currentColor"/>
+          </svg>
+        </div>
+        <h1 class="brand-title" data-i18n="appTitle">СИНАПС</h1>
+        <p class="brand-subtitle" data-i18n="appSubtitle">ТРЕНАЖЁР ПАМЯТИ</p>
+      </div>
+
+      <!-- TAB 1: TRAINING DASHBOARD -->
+      <section id="tab-training" class="view-section active">
+        <!-- Daily Activity Card -->
+        <div class="glass-card activity-card">
+          <div>
+            <div class="activity-tag" data-i18n="dailyTag">АКТИВНОСТЬ ДНЯ</div>
+            <div class="activity-title" id="dailyHeadline" data-i18n="dailyTitle">Отличный старт!</div>
+            <div class="activity-desc" id="dailySubtext">Выполнено 1 из 3 тренировок сегодня</div>
+          </div>
+          <div class="ring-wrap">
+            <svg viewBox="0 0 52 52">
+              <circle class="ring-bg" cx="26" cy="26" r="21"></circle>
+              <circle class="ring-progress" id="dailyRing" cx="26" cy="26" r="21"></circle>
+            </svg>
+            <div class="ring-text" id="dailyCounter">1/3</div>
+          </div>
+        </div>
+
+        <!-- Breathing Pause -->
+        <div class="glass-card interactive breath-card" onclick="openBreathing()">
+          <div class="card-left">
+            <div class="icon-box icon-teal">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-title" data-i18n="breathTitle">Дыхательная пауза</div>
+              <div class="card-sub" data-i18n="breathSub">Успокоиться и настроиться • 20 сек</div>
+            </div>
+          </div>
+          <button class="antistress-btn" data-i18n="antistress">Антистресс</button>
+        </div>
+
+        <div class="section-label" data-i18n="trainersLabel">ТРЕНАЖЁРЫ</div>
+
+        <div class="trainers-list">
+          <!-- Trainer 1: Word Power -->
+          <div class="glass-card interactive trainer-row" onclick="startWordGame()">
+            <div class="card-left">
+              <div class="icon-box icon-green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+                  <line x1="8" y1="8" x2="16" y2="8"></line>
+                  <line x1="8" y1="12" x2="14" y2="12"></line>
+                </svg>
+              </div>
+              <div>
+                <div class="card-title-row">
+                  <span class="card-title" data-i18n="wordTitle">Сила слова</span>
+                  <span class="badge-pill badge-green" data-i18n="badgeSpeech">РЕЧЬ</span>
+                </div>
+                <div class="card-sub" data-i18n="wordSub">Пословицы, антонимы и речевая память</div>
+              </div>
+            </div>
+            <span class="chevron">›</span>
+          </div>
+
+          <!-- Trainer 2: Neuroimpulse -->
+          <div class="glass-card interactive trainer-row" onclick="startRhythmGame()">
+            <div class="card-left">
+              <div class="icon-box icon-purple">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+              </div>
+              <div>
+                <div class="card-title-row">
+                  <span class="card-title" data-i18n="rhythmTitle">Нейроимпульс</span>
+                  <span class="badge-pill badge-purple" data-i18n="badgeRhythm">РИТМ</span>
+                </div>
+                <div class="card-sub" data-i18n="rhythmSub">Запоминание световой и звуковой цепочки</div>
+              </div>
+            </div>
+            <span class="chevron">›</span>
+          </div>
+
+          <!-- Trainer 3: Pair Search -->
+          <div class="glass-card">
+            <div class="card-left">
+              <div class="icon-box icon-blue">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                </svg>
+              </div>
+              <div>
+                <div class="card-title" data-i18n="pairsTitle">Поиск пар</div>
+                <div class="card-sub" data-i18n="pairsSub">Зрительная память • выберите сложность</div>
+              </div>
+            </div>
+            <div class="difficulty-grid">
+              <button class="diff-btn" onclick="startPairsGame(12)" data-i18n="cards12">12 карт</button>
+              <button class="diff-btn featured" onclick="startPairsGame(16)" data-i18n="cards16">16 карт</button>
+              <button class="diff-btn" onclick="startPairsGame(20)" data-i18n="cards20">20 карт</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PROGRESS -->
+      <section id="tab-progress" class="view-section">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="statCompleted">1</div>
+            <div class="stat-name" data-i18n="statTotal">Тренировок завершено</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statRhythmBest">0</div>
+            <div class="stat-name" data-i18n="statRhythm">Рекорд «Нейроимпульса»</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statWordBest">0</div>
+            <div class="stat-name" data-i18n="statWords">Очков в «Силе слова»</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statPairsBest">—</div>
+            <div class="stat-name" data-i18n="statPairs">Лучший «Поиск пар»</div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="card-title" style="margin-bottom: 6px;" data-i18n="neuroNoteTitle">Нейропластичность в действии</div>
+          <div class="card-sub" data-i18n="neuroNoteDesc">
+            Короткие сессии по 5–10 минут в день укрепляют рабочую память, скорость переключения внимания и устойчивость к стрессу.
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ABOUT -->
+      <section id="tab-about" class="view-section">
+        <div class="glass-card about-list">
+          <div class="about-item">
+            <h4 data-i18n="about1Title">Что такое СИНАПС?</h4>
+            <p data-i18n="about1Text">Интерактивный когнитивный тренажёр для развития зрительной, слухо-ритмической и ассоциативно-речевой памяти.</p>
+          </div>
+          <div class="about-item">
+            <h4 data-i18n="about2Title">Адаптивный нейро-фон</h4>
+            <p data-i18n="about2Text">Во время выполнения упражнений фоновая активность автоматически замедляется, создавая спокойную среду без визуального шума.</p>
+          </div>
+          <div class="about-item">
+            <h4 data-i18n="about3Title">Совет для максимального эффекта</h4>
+            <p data-i18n="about3Text">Перед сложным раундом запустите «Дыхательную паузу» на 20 секунд — это выравнивает пульс и повышает точность запоминания.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIVE GAME ARENA -->
+      <section id="gameArena" class="game-arena">
+        <div class="game-header">
+          <button class="back-btn" onclick="exitGame()">← <span data-i18n="backBtn">Назад</span></button>
+          <div class="game-meta" id="gameMeta">Раунд 1</div>
+        </div>
+        <div class="glass-card" id="gameBoard"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="training" onclick="switchTab('training')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+      </svg>
+      <span data-i18n="navTrain">Тренировка</span>
+    </button>
+    <button class="nav-item" data-tab="progress" onclick="switchTab('progress')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+      </svg>
+      <span data-i18n="navProgress">Прогресс</span>
+    </button>
+    <button class="nav-item" data-tab="about" onclick="switchTab('about')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="16" x2="12" y2="12"></line>
+        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+      </svg>
+      <span data-i18n="navAbout">О проекте</span>
+    </button>
+  </nav>
+
+  <!-- FLOATING HELPER -->
+  <div class="helper-widget">
+    <div class="helper-bubble" id="helperBubble" data-i18n="helperText">
+      Здравствуйте! Нажмите «Помощь», чтобы получить подсказку или посмотреть статистику.
+    </div>
+    <button class="helper-btn" onclick="toggleHelper()">
+      <span>✦</span>
+      <span data-i18n="helpBtn">Помощь</span>
+    </button>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. INTERACTIVE NEURAL NETWORK CANVAS + SYNAPTIC IMPULSES
+       ============================================================ */
+    (function initNeuralBackground() {
+      const canvas = document.getElementById('neuralCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = 0;
+      let height = 0;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const mouse = { x: -9999, y: -9999, active: false };
+      let particles = [];
+      let pulses = [];
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const targetCount = Math.min(80, Math.max(36, Math.floor((width * height) / 17000)));
+        if (particles.length === 0) {
+          for (let i = 0; i < targetCount; i++) {
+            particles.push(createParticle());
+          }
+        }
+      }
+
+      function createParticle() {
+        const palette = [
+          'rgba(96, 165, 250, ',   // Electric Blue
+          'rgba(56, 189, 248, ',   // Cyan
+          'rgba(167, 139, 250, ',  // Violet
+          'rgba(52, 211, 153, '    // Emerald
+        ];
+        return {
+          x: Math.random() * (width || window.innerWidth),
+          y: Math.random() * (height || window.innerHeight),
+          vx: (Math.random() - 0.5) * 0.42,
+          vy: (Math.random() - 0.5) * 0.42,
+          radius: 1.4 + Math.random() * 1.8,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          phase: Math.random() * Math.PI * 2
+        };
+      }
+
+      window.addEventListener('resize', resize);
+      window.addEventListener('mousemove', (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+      });
+      window.addEventListener('mouseleave', () => {
+        mouse.active = false;
+      });
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches[0]) {
+          mouse.x = e.touches[0].clientX;
+          mouse.y = e.touches[0].clientY;
+          mouse.active = true;
+        }
+      }, { passive: true });
+
+      resize();
+
+      function animate(now) {
+        const isFocus = document.body.classList.contains('focus-mode');
+        const isLight = document.body.classList.contains('light-theme');
+        const speedFactor = isFocus ? 0.35 : 1.0;
+        const maxDist = width < 600 ? 115 : 148;
+
+        ctx.clearRect(0, 0, width, height);
+
+        // Update & draw nodes
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx * speedFactor;
+          p.y += p.vy * speedFactor;
+          p.phase += 0.025 * speedFactor;
+
+          if (p.x < -20) p.x = width + 20;
+          if (p.x > width + 20) p.x = -20;
+          if (p.y < -20) p.y = height + 20;
+          if (p.y > height + 20) p.y = -20;
+
+          // Subtle cursor interaction
+          if (mouse.active && !isFocus) {
+            const dx = mouse.x - p.x;
+            const dy = mouse.y - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 170 && dist > 1) {
+              p.x -= (dx / dist) * 0.25;
+              p.y -= (dy / dist) * 0.25;
+            }
+          }
+
+          const pulseAlpha = (isFocus ? 0.35 : 0.65) + Math.sin(p.phase) * 0.22;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = p.color + Math.max(0.15, pulseAlpha) + ')';
+          ctx.fill();
+        }
+
+        // Draw synaptic connections
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const a = particles[i];
+            const b = particles[j];
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < maxDist) {
+              const strength = 1 - dist / maxDist;
+              const baseOpacity = isFocus ? 0.09 : (isLight ? 0.16 : 0.22);
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.strokeStyle = isLight
+                ? `rgba(37, 99, 235, ${strength * baseOpacity})`
+                : `rgba(96, 165, 250, ${strength * baseOpacity})`;
+              ctx.lineWidth = 0.85;
+              ctx.stroke();
+
+              // Randomly spawn an electric impulse traveling along active synapse
+              if (!isFocus && pulses.length < 14 && Math.random() < 0.00045) {
+                pulses.push({ a, b, progress: 0, speed: 0.018 + Math.random() * 0.015 });
+              }
+            }
+          }
+
+          // Connect to cursor if nearby
+          if (mouse.active && !isFocus) {
+            const mDist = Math.hypot(particles[i].x - mouse.x, particles[i].y - mouse.y);
+            if (mDist < 155) {
+              const alpha = (1 - mDist / 155) * 0.32;
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Draw & advance synaptic electric impulses
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const pulse = pulses[i];
+          pulse.progress += pulse.speed;
+          if (pulse.progress >= 1) {
+            pulses.splice(i, 1);
+            continue;
+          }
+          const px = pulse.a.x + (pulse.b.x - pulse.a.x) * pulse.progress;
+          const py = pulse.a.y + (pulse.b.y - pulse.a.y) * pulse.progress;
+
+          ctx.beginPath();
+          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = isLight ? 'rgba(37, 99, 235, 0.9)' : 'rgba(186, 230, 253, 0.95)';
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = '#38bdf8';
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+
+    /* ============================================================
+       2. SOUND SYNTHESIZER (WEB AUDIO API — NO EXTERNAL FILES)
+       ============================================================ */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq = 520, duration = 0.12, type = 'sine', vol = 0.06) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggle').classList.toggle('muted', !soundEnabled);
+      if (soundEnabled) playTone(660, 0.1);
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('light-theme');
+      playTone(480, 0.09);
+    }
+
+    /* ============================================================
+       3. LOCALIZATION & STATE PERSISTENCE
+       ============================================================ */
+    let currentLang = 'ru';
+    const i18n = {
+      ru: {
+        statusCalm: 'Спокойно',
+        appTitle: 'СИНАПС',
+        appSubtitle: 'ТРЕНАЖЁР ПАМЯТИ',
+        dailyTag: 'АКТИВНОСТЬ ДНЯ',
+        dailyTitle: 'Отличный старт!',
+        breathTitle: 'Дыхательная пауза',
+        breathSub: 'Успокоиться и настроиться • 20 сек',
+        antistress: 'Антистресс',
+        trainersLabel: 'ТРЕНАЖЁРЫ',
+        wordTitle: 'Сила слова',
+        badgeSpeech: 'РЕЧЬ',
+        wordSub: 'Пословицы, антонимы и речевая память',
+        rhythmTitle: 'Нейроимпульс',
+        badgeRhythm: 'РИТМ',
+        rhythmSub: 'Запоминание световой и звуковой цепочки',
+        pairsTitle: 'Поиск пар',
+        pairsSub: 'Зрительная память • выберите сложность',
+        cards12: '12 карт',
+        cards16: '16 карт',
+        cards20: '20 карт',
+        navTrain: 'Тренировка',
+        navProgress: 'Прогресс',
+        navAbout: 'О проекте',
+        backBtn: 'Назад',
+        helpBtn: 'Помощь',
+        helperText: 'Здравствуйте! Нажмите «Помощь», чтобы получить подсказку или посмотреть статистику.',
+        statTotal: 'Тренировок завершено',
+        statRhythm: 'Рекорд «Нейроимпульса»',
+        statWords: 'Очков в «Силе слова»',
+        statPairs: 'Лучший «Поиск пар»',
+        neuroNoteTitle: 'Нейропластичность в действии',
+        neuroNoteDesc: 'Короткие сессии по 5–10 минут в день укрепляют рабочую память, скорость переключения внимания и устойчивость к стрессу.',
+        about1Title: 'Что такое СИНАПС?',
+        about1Text: 'Интерактивный когнитивный тренажёр для развития зрительной, слухо-ритмической и ассоциативно-речевой памяти.',
+        about2Title: 'Адаптивный нейро-фон',
+        about2Text: 'Во время выполнения упражнений фоновая активность автоматически замедляется, создавая спокойную среду без визуального шума.',
+        about3Title: 'Совет для максимального эффекта',
+        about3Text: 'Перед сложным раундом запустите «Дыхательную паузу» на 20 секунд — это выравнивает пульс и повышает точность запоминания.'
+      },
+      en: {
+        statusCalm: 'Calm',
+        appTitle: 'SYNAPSE',
+        appSubtitle: 'MEMORY TRAINER',
+        dailyTag: 'DAILY ACTIVITY',
+        dailyTitle: 'Great start!',
+        breathTitle: 'Breathing Pause',
+        breathSub: 'Calm down and focus • 20 sec',
+        antistress: 'Anti-stress',
+        trainersLabel: 'TRAINERS',
+        wordTitle: 'Word Power',
+        badgeSpeech: 'SPEECH',
+        wordSub: 'Proverbs, antonyms and verbal memory',
+        rhythmTitle: 'Neuroimpulse',
+        badgeRhythm: 'RHYTHM',
+        rhythmSub: 'Light and sound sequence recall',
+        pairsTitle: 'Pair Match',
+        pairsSub: 'Visual memory • choose difficulty',
+        cards12: '12 cards',
+        cards16: '16 cards',
+        cards20: '20 cards',
+        navTrain: 'Training',
+        navProgress: 'Progress',
+        navAbout: 'About',
+        backBtn: 'Back',
+        helpBtn: 'Help',
+        helperText: 'Hello! Tap "Help" for a quick tip or jump straight to your training stats.',
+        statTotal: 'Workouts completed',
+        statRhythm: 'Neuroimpulse record',
+        statWords: 'Word Power score',
+        statPairs: 'Best Pair Match',
+        neuroNoteTitle: 'Neuroplasticity in action',
+        neuroNoteDesc: 'Short 5–10 minute daily sessions strengthen working memory, attention switching speed, and stress resilience.',
+        about1Title: 'What is SYNAPSE?',
+        about1Text: 'An interactive cognitive trainer designed to boost visual, rhythmic, and verbal-associative memory.',
+        about2Title: 'Adaptive Neural Backdrop',
+        about2Text: 'During active exercises, background particles automatically slow down to create a distraction-free focus environment.',
+        about3Title: 'Pro Tip for Peak Focus',
+        about3Text: 'Start with the 20-second Breathing Pause before tough rounds to steady your rhythm and sharpen recall.'
+      }
+    };
+
+    const stats = JSON.parse(localStorage.getItem('synapse_stats_v1') || 'null') || {
+      todayCount: 1,
+      totalCompleted: 1,
+      rhythmBest: 0,
+      wordBest: 0,
+      pairsBestMoves: null
+    };
+
+    function saveStats() {
+      localStorage.setItem('synapse_stats_v1', JSON.stringify(stats));
+      renderStats();
+    }
+
+    function renderStats() {
+      const done = Math.min(stats.todayCount, 3);
+      document.getElementById('dailyCounter').textContent = `${stats.todayCount}/3`;
+      const circumference = 132;
+      document.getElementById('dailyRing').style.strokeDashoffset = circumference - (done / 3) * circumference;
+
+      document.getElementById('dailySubtext').textContent = currentLang === 'ru'
+        ? `Выполнено ${stats.todayCount} из 3 тренировок сегодня`
+        : `Completed ${stats.todayCount} of 3 workouts today`;
+
+      document.getElementById('statCompleted').textContent = stats.totalCompleted;
+      document.getElementById('statRhythmBest').textContent = stats.rhythmBest;
+      document.getElementById('statWordBest').textContent = stats.wordBest;
+      document.getElementById('statPairsBest').textContent = stats.pairsBestMoves
+        ? (currentLang === 'ru' ? `${stats.pairsBestMoves} ход.` : `${stats.pairsBestMoves} moves`)
+        : '—';
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+      });
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) el.textContent = i18n[lang][key];
+      });
+      renderStats();
+      playTone(580, 0.08);
+    }
+
+    function switchTab(tabName) {
+      exitGame(true);
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.toggle('active', item.dataset.tab === tabName);
+      });
+      playTone(500, 0.07);
+    }
+
+    function toggleHelper() {
+      const bubble = document.getElementById('helperBubble');
+      bubble.classList.toggle('hidden');
+      if (!bubble.classList.contains('hidden')) {
+        bubble.textContent = currentLang === 'ru'
+          ? 'Совет: начни с «Дыхательной паузы» для настройки, затем попробуй «Нейроимпульс» или «Поиск пар» на 16 карт!'
+          : 'Tip: Start with the Breathing Pause to tune in, then try Neuroimpulse or 16-card Pair Match!';
+      }
+      playTone(620, 0.08);
+    }
+
+    /* ============================================================
+       4. TRAINER MODES (BREATHING, WORD POWER, NEUROIMPULSE, PAIRS)
+       ============================================================ */
+    let activeTimer = null;
+
+    function enterGameArena(metaText) {
+      document.body.classList.add('focus-mode');
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      const arena = document.getElementById('gameArena');
+      arena.classList.add('active');
+      document.getElementById('gameMeta').textContent = metaText;
+    }
+
+    function exitGame(silent = false) {
+      if (activeTimer) {
+        clearInterval(activeTimer);
+        clearTimeout(activeTimer);
+        activeTimer = null;
+      }
+      document.body.classList.remove('focus-mode', 'breathing-sync');
+      const syncOrb = document.getElementById('breathSyncOrb');
+      if (syncOrb) syncOrb.style.transform = '';
+
+      document.getElementById('gameArena').classList.remove('active');
+      const activeNav = document.querySelector('.nav-item.active');
+      const tab = activeNav ? activeNav.dataset.tab : 'training';
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      if (!silent) playTone(420, 0.08);
+    }
+
+    function completeWorkout() {
+      stats.todayCount += 1;
+      stats.totalCompleted += 1;
+      saveStats();
+      playTone(523.25, 0.12);
+      setTimeout(() => playTone(659.25, 0.12), 110);
+      setTimeout(() => playTone(783.99, 0.2), 220);
+    }
+
+    /* --- A. 20-SECOND BREATHING PAUSE --- */
+    function openBreathing() {
+      enterGameArena(currentLang === 'ru' ? 'Антистресс • 20 сек' : 'Anti-stress • 20 sec');
+      document.body.classList.add('breathing-sync');
+      const board = document.getElementById('gameBoard');
+      let timeLeft = 20;
+
+      board.innerHTML = `
+        <div class="breath-circle-wrap">
+          <div class="breath-orb" id="breathOrb">20</div>
+          <div class="card-title" id="breathPhase" style="margin-bottom:6px;">
+            ${currentLang === 'ru' ? 'Глубокий спокойный вдох...' : 'Slow deep inhale...'}
+          </div>
+          <div class="card-sub">
+            ${currentLang === 'ru' ? 'Следите за пульсацией сферы и расслабьте плечи' : 'Follow the sphere expansion and relax your shoulders'}
+          </div>
+        </div>
+      `;
+
+      const orb = document.getElementById('breathOrb');
+      const phaseEl = document.getElementById('breathPhase');
+      const bgOrb = document.getElementById('breathSyncOrb');
+
+      function updateCycle(sec) {
+        const step = (20 - sec) % 8;
+        if (step < 4) {
+          orb.style.transform = 'scale(1.32)';
+          bgOrb.style.transform = 'translate(-50%, -50%) scale(1.65)';
+          phaseEl.textContent = currentLang === 'ru' ? 'Плавно вдыхайте...' : 'Inhale slowly...';
+        } else {
+          orb.style.transform = 'scale(0.92)';
+          bgOrb.style.transform = 'translate(-50%, -50%) scale(0.95)';
+          phaseEl.textContent = currentLang === 'ru' ? 'Медленно выдыхайте...' : 'Exhale gently...';
+        }
+      }
+
+      updateCycle(timeLeft);
+      playTone(396, 0.25, 'sine', 0.04);
+
+      activeTimer = setInterval(() => {
+        timeLeft--;
+        if (timeLeft <= 0) {
+          clearInterval(activeTimer);
+          orb.style.transform = 'scale(1)';
+          orb.textContent = '✓';
+          phaseEl.textContent = currentLang === 'ru' ? 'Отлично! Фокус восстановлен' : 'Done! Focus restored';
+          completeWorkout();
+          return;
+        }
+        orb.textContent = timeLeft;
+        updateCycle(timeLeft);
+      }, 1000);
+    }
+
+    /* --- B. WORD POWER TRAINER --- */
+    function startWordGame() {
+      const wordBank = currentLang === 'ru'
+        ? ['ГОРИЗОНТ', 'ИМПУЛЬС', 'ТИШИНА', 'ВЕКТОР', 'КРИСТАЛЛ', 'ОРБИТА', 'СИНТЕЗ', 'ГАРМОНИЯ', 'КОНТУР', 'ЭНЕРГИЯ']
+        : ['HORIZON', 'IMPULSE', 'SILENCE', 'VECTOR', 'CRYSTAL', 'ORBIT', 'SYNTHESIS', 'HARMONY', 'CONTOUR', 'ENERGY'];
+
+      const shuffled = [...wordBank].sort(() => Math.random() - 0.5);
+      const targets = shuffled.slice(0, 4);
+      const options = [...shuffled].sort(() => Math.random() - 0.5);
+
+      enterGameArena(currentLang === 'ru' ? 'Сила слова • Речевая память' : 'Word Power • Verbal Memory');
+      const board = document.getElementById('gameBoard');
+
+      board.innerHTML = `
+        <div class="card-title" style="margin-bottom:6px;">
+          ${currentLang === 'ru' ? 'Запомните эти 4 слова (5 сек):' : 'Memorize these 4 words (5 sec):'}
+        </div>
+        <div class="word-chips">
+          ${targets.map(w => `<span class="word-chip selected">${w}</span>`).join('')}
+        </div>
+        <div class="card-sub">${currentLang === 'ru' ? 'Постарайтесь связать их в единый образ' : 'Try linking them into a single mental story'}</div>
+      `;
+
+      activeTimer = setTimeout(() => {
+        const picked = new Set();
+        board.innerHTML = `
+          <div class="card-title" style="margin-bottom:6px;">
+            ${currentLang === 'ru' ? 'Выберите 4 слова, которые были показаны:' : 'Select the 4 words that were shown:'}
+          </div>
+          <div class="word-chips" id="wordOptions">
+            ${options.map(w => `<button class="word-chip" data-word="${w}">${w}</button>`).join('')}
+          </div>
+          <button class="primary-action" id="checkWordsBtn">
+            ${currentLang === 'ru' ? 'Проверить память' : 'Check Recall'}
+          </button>
+        `;
+
+        document.querySelectorAll('#wordOptions .word-chip').forEach(btn => {
+          btn.onclick = () => {
+            const w = btn.dataset.word;
+            if (picked.has(w)) {
+              picked.delete(w);
+              btn.classList.remove('selected');
+            } else if (picked.size < 4) {
+              picked.add(w);
+              btn.classList.add('selected');
+            }
+            playTone(540, 0.06);
+          };
+        });
+
+        document.getElementById('checkWordsBtn').onclick = () => {
+          let hits = 0;
+          document.querySelectorAll('#wordOptions .word-chip').forEach(btn => {
+            const w = btn.dataset.word;
+            btn.disabled = true;
+            if (targets.includes(w)) {
+              btn.classList.add('correct');
+              if (picked.has(w)) hits++;
+            } else if (picked.has(w)) {
+              btn.classList.add('wrong');
+            }
+          });
+          stats.wordBest = Math.max(stats.wordBest, hits * 25);
+          completeWorkout();
+          document.getElementById('checkWordsBtn').textContent = currentLang === 'ru'
+            ? `Угадано: ${hits} из 4 (+${hits * 25} очков)`
+            : `Matched: ${hits} of 4 (+${hits * 25} pts)`;
+          document.getElementById('checkWordsBtn').onclick = startWordGame;
+        };
+      }, 5000);
+    }
+
+    /* --- C. NEUROIMPULSE RHYTHM TRAINER --- */
+    function startRhythmGame() {
+      enterGameArena(currentLang === 'ru' ? 'Нейроимпульс • Уровень 1' : 'Neuroimpulse • Level 1');
+      const board = document.getElementById('gameBoard');
+      const notes = [261.6, 293.7, 329.6, 349.2, 392.0, 440.0, 493.9, 523.3, 587.3];
+
+      let sequence = [];
+      let userStep = 0;
+      let acceptingInput = false;
+
+      board.innerHTML = `
+        <div class="card-title" id="rhythmStatus" style="text-align:center;">
+          ${currentLang === 'ru' ? 'Запоминайте последовательность...' : 'Watch the sequence...'}
+        </div>
+        <div class="rhythm-grid" id="rhythmGrid">
+          ${Array.from({ length: 9 }, (_, i) => `<button class="rhythm-pad" data-idx="${i}"></button>`).join('')}
+        </div>
+      `;
+
+      const pads = document.querySelectorAll('.rhythm-pad');
+      const statusEl = document.getElementById('rhythmStatus');
+
+      function flashPad(idx) {
+        const pad = pads[idx];
+        if (!pad) return;
+        pad.classList.add('lit');
+        playTone(notes[idx], 0.22, 'triangle', 0.08);
+        setTimeout(() => pad.classList.remove('lit'), 320);
+      }
+
+      function nextRound() {
+        acceptingInput = false;
+        userStep = 0;
+        sequence.push(Math.floor(Math.random() * 9));
+        document.getElementById('gameMeta').textContent = currentLang === 'ru'
+          ? `Нейроимпульс • Длина ${sequence.length}`
+          : `Neuroimpulse • Length ${sequence.length}`;
+        statusEl.textContent = currentLang === 'ru' ? 'Смотрите внимательно...' : 'Watch closely...';
+
+        let i = 0;
+        activeTimer = setInterval(() => {
+          flashPad(sequence[i]);
+          i++;
+          if (i >= sequence.length) {
+            clearInterval(activeTimer);
+            setTimeout(() => {
+              acceptingInput = true;
+              statusEl.textContent = currentLang === 'ru' ? 'Повторите цепочку!' : 'Repeat the sequence!';
+            }, 420);
+          }
+        }, 560);
+      }
+
+      pads.forEach(pad => {
+        pad.onclick = () => {
+          if (!acceptingInput) return;
+          const idx = Number(pad.dataset.idx);
+          flashPad(idx);
+
+          if (idx === sequence[userStep]) {
+            userStep++;
+            if (userStep === sequence.length) {
+              acceptingInput = false;
+              stats.rhythmBest = Math.max(stats.rhythmBest, sequence.length);
+              saveStats();
+              statusEl.textContent = currentLang === 'ru' ? 'Точно! Следующий импульс...' : 'Spot on! Next pulse...';
+              setTimeout(nextRound, 800);
+            }
+          } else {
+            acceptingInput = false;
+            playTone(160, 0.35, 'sawtooth', 0.07);
+            const score = sequence.length - 1;
+            if (score > 0) completeWorkout();
+            statusEl.innerHTML = currentLang === 'ru'
+              ? `Цепочка прервана! Ваш результат: <b>${score}</b>`
+              : `Sequence broken! Score: <b>${score}</b>`;
+          }
+        };
+      });
+
+      setTimeout(nextRound, 500);
+    }
+
+    /* --- D. PAIR SEARCH (12 / 16 / 20 CARDS) --- */
+    function startPairsGame(cardCount) {
+      const symbols = ['⚡', '🧠', '🔮', '💠', '🌀', '🌙', '🔥', '💎', '🛰️', '🧬'];
+      const pairCount = cardCount / 2;
+      const deck = [...symbols.slice(0, pairCount), ...symbols.slice(0, pairCount)]
+        .sort(() => Math.random() - 0.5);
+
+      const cols = cardCount === 20 ? 5 : 4;
+      let flipped = [];
+      let matched = 0;
+      let moves = 0;
+      let lockBoard = false;
+
+      enterGameArena(currentLang === 'ru'
+        ? `Поиск пар (${cardCount} карт) • Ходы: 0`
+        : `Pair Match (${cardCount} cards) • Moves: 0`);
+
+      const board = document.getElementById('gameBoard');
+      board.innerHTML = `
+        <div class="memory-grid" style="grid-template-columns: repeat(${cols}, 1fr);">
+          ${deck.map((sym, idx) => `
+            <div class="memory-card" data-idx="${idx}" data-sym="${sym}">
+              <div class="card-face card-front"></div>
+              <div class="card-face card-back">${sym}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      document.querySelectorAll('.memory-card').forEach(card => {
+        card.onclick = () => {
+          if (lockBoard || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+          card.classList.add('flipped');
+          playTone(520 + flipped.length * 120, 0.08);
+          flipped.push(card);
+
+          if (flipped.length === 2) {
+            moves++;
+            document.getElementById('gameMeta').textContent = currentLang === 'ru'
+              ? `Поиск пар (${cardCount} карт) • Ходы: ${moves}`
+              : `Pair Match (${cardCount} cards) • Moves: ${moves}`;
+
+            const [c1, c2] = flipped;
+            if (c1.dataset.sym === c2.dataset.sym) {
+              c1.classList.add('matched');
+              c2.classList.add('matched');
+              flipped = [];
+              matched += 2;
+              playTone(740, 0.12);
+
+              if (matched === cardCount) {
+                if (!stats.pairsBestMoves || moves < stats.pairsBestMoves) {
+                  stats.pairsBestMoves = moves;
+                }
+                completeWorkout();
+                setTimeout(() => {
+                  board.innerHTML = `
+                    <div style="text-align:center; padding: 24px 10px;">
+                      <div style="font-size:36px; margin-bottom:10px;">🏆</div>
+                      <div class="card-title" style="margin-bottom:6px;">
+                        ${currentLang === 'ru' ? 'Все пары найдены!' : 'All pairs matched!'}
+                      </div>
+                      <div class="card-sub" style="margin-bottom:18px;">
+                        ${currentLang === 'ru' ? `Потребовалось ходов: ${moves}` : `Completed in ${moves} moves`}
+                      </div>
+                      <button class="primary-action" onclick="startPairsGame(${cardCount})">
+                        ${currentLang === 'ru' ? 'Сыграть ещё раз' : 'Play Again'}
+                      </button>
+                    </div>
+                  `;
+                }, 450);
+              }
+            } else {
+              lockBoard = true;
+              setTimeout(() => {
+                c1.classList.remove('flipped');
+                c2.classList.remove('flipped');
+                flipped = [];
+                lockBoard = false;
+              }, 700);
+            }
+          }
+        };
+      });
+    }
+
+    // Initialize initial stats display
+    renderStats();
+  </script>
+</body>
+</html>
